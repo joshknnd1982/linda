@@ -712,7 +712,7 @@ VERSIONS_MODULE = """
 import sys
 
 VERSIONS = ("none", "synth version 2.2", "synth version 1.12")
-VOICES = (("English (American) Male", "en-US"), ("Swedish Female", "sv-SE"))
+VOICES = (("American English Male", "en-US"), ("Swedish Female", "sv-SE"))
 voice = ""
 
 
@@ -850,7 +850,7 @@ def test_synthVersionsAreASettingOfTheirOwn(tmp_path: Path, versionsDaemon):
 	)
 	done.assertClean()
 	value = done.value
-	assert value["voices"] == ["English (American) Male", "Swedish Female"]
+	assert value["voices"] == ["American English Male", "Swedish Female"]
 	assert not value["supportsVariant"]
 	assert "Synth version" in value["ring"] and "Variant" not in value["ring"]
 	assert value["first"] == "none"
@@ -865,12 +865,12 @@ def test_synthVersionsAreASettingOfTheirOwn(tmp_path: Path, versionsDaemon):
 	assert value["selectedAgain"] == "1.12"
 	assert value["reloaded"] == ["versions", "synth version 1.12"]
 	assert spoken.read_text().splitlines() == [
-		"English (American) Male",
-		"English (American) Male+synth version 1.12",
+		"American English Male",
+		"American English Male+synth version 1.12",
 		"Swedish Female+synth version 1.12",
-		"English (American) Male+synth version 1.12",
-		"English (American) Male+synth version 2.2",
-		"English (American) Male",
+		"American English Male+synth version 1.12",
+		"American English Male+synth version 2.2",
+		"American English Male",
 	]
 
 
