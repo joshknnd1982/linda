@@ -833,8 +833,6 @@ def test_synthVersionsAreASettingOfTheirOwn(tmp_path: Path, versionsDaemon):
 		result["selectedAgain"] = panel.synthVersionList.GetStringSelection()
 		panel.onSave()
 		panel.onDiscard()
-		frame.Destroy()
-		app.Destroy()
 
 		synthDriverHandler.setSynth(None)
 		synthDriverHandler.setSynth("speechDispatcher")
@@ -845,6 +843,9 @@ def test_synthVersionsAreASettingOfTheirOwn(tmp_path: Path, versionsDaemon):
 		speakAndWait(["Four."])
 		synth.synthVersion = "none"
 		speakAndWait(["Five."])
+		# Not before: the panel asks wx to refresh it when the driver it showed is gone.
+		frame.Destroy()
+		app.Destroy()
 		""",
 	)
 	done.assertClean()
