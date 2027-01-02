@@ -454,5 +454,44 @@ null,
 "Okay",
 "Cancel"
 ]
+],
+[
+"new-java_0.png",
+null,
+[
+"Good morning",
+"Send it"
+]
+],
+[
+"new-zenity-deaf_0.png",
+null,
+[
+"System change",
+"Restart the",
+"computer now?",
+"No",
+"Yes"
+]
+],
+[
+"new-yad-deaf_0.png",
+null,
+[
+"System change",
+"Restart the computer now?",
+"Yes",
+"No"
+]
+],
+[
+"new-tk-untitled_0.png",
+null,
+[
+"Letter",
+"Good morning",
+"Send it",
+"Throw away"
+]
 ]
 ]

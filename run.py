@@ -8,11 +8,11 @@ B=collections.namedtuple("RectLTRB","left top right bottom")
 for n in ("config","locationHelper","logHandler","pkg","pkg.tesseract","pkg.x11Windows"): sys.modules[n]=types.ModuleType(n)
 sys.modules["locationHelper"].RectLTRB=B; sys.modules["logHandler"].log=None; sys.modules["pkg"].__path__=[]; sys.modules["pkg"].textPicture=tp
 m=types.ModuleType("pkg.s"); m.__package__="pkg"; sys.modules["pkg.s"]=m; exec(compile(src,"s","exec"),m.__dict__)
-def clean(im,how):
+def clean(im,how,M=12):
     w,h=im.size; b=bytearray(im.convert("RGBA").tobytes("raw","BGRA")); b[3::4]=bytes(w*h); b=bytes(b); rows=[b[i*w*4:(i+1)*w*4] for i in range(h)]
     plain=m._commonest(b,8); rows=m._withOneBackground(rows,plain)
     if "C" in how: rows=tp.withTextAlone(rows,plain)
-    M=12; W,H=w+2*M,h+2*M; out=Image.new("RGB",(W,H),(plain[2],plain[1],plain[0])); out.paste(Image.frombytes("RGB",(w,h),b"".join(rows),"raw","BGRX"),(M,M)); return out
+    W,H=w+2*M,h+2*M; out=Image.new("RGB",(W,H),(plain[2],plain[1],plain[0])); out.paste(Image.frombytes("RGB",(w,h),b"".join(rows),"raw","BGRX"),(M,M)); return out
 WX={"wx-spline":wx.IMAGE_QUALITY_BICUBIC,"wx-linear":wx.IMAGE_QUALITY_BILINEAR,"wx-near":wx.IMAGE_QUALITY_NEAREST}
 def enlarge(im,w,h,by):
     if by in WX:
@@ -43,29 +43,33 @@ for fn in sorted(os.environ["FONTS"].split()):
                 if i in (1,2,4,5,6): d.rounded_rectangle((x-6,y-5,x+w+6,y+z*1.4+3),4,fill=btn,outline=edge)
                 d.text((x,y),t,font=font,fill=fg)
             name=f"made_{short}_{z}_{'light' if k==0 else 'dark'}.png"; im.save("pics/"+name); cases.append([name,None,LABELS])
+REAL=[c for c in cases if not c[0].startswith("made")]; MADE=[c for c in cases if c[0].startswith("made")]
+MARGINS=(8,10,12,14,16); CLEAN={}
+def job(k):
+    (f,box,want),M=k; im=Image.open("pics/"+f).convert("RGB"); im=im.crop(box) if box else im; return clean(im,"C",M)
+def judge(got,want):
+    joined=" | ".join(got); miss=[]
+    for x in sorted(want,key=len,reverse=True):
+        if x in joined: joined=joined.replace(x,"",1)
+        else: miss.append(x)
+    return miss,[x.strip() for x in joined.split("|") if x.strip()]
+KEYS=[("wx-linear",2),("wx-linear",2.5),("wx-linear",3),("wx-spline",2),("wx-spline",2.5),("wx-spline",3),("wx-spline",4),("cubic",2),("cubic",2.5),("lanczos",2.5)]
+todo=[(c,M) for c in REAL for M in MARGINS]+[(c,12) for c in MADE]
 def one(key):
-    how,scale,by=key; wrong=[]; t=time.time()
-    for f,box,want in cases:
-        im=Image.open("pics/"+f).convert("RGB"); im=im.crop(box) if box else im
-        got=read(clean(im,how),scale,11,by)
-        joined=" | ".join(got); miss=[]
-        for x in sorted(want,key=len,reverse=True):
-            if x in joined: joined=joined.replace(x,"",1)
-            else: miss.append(x)
-        more=[x.strip() for x in joined.split("|") if x.strip()]
-        if miss or more: wrong.append((f,"part" if box else "whole",len(miss),miss,more))
-    return key,sum(w[2] for w in wrong),sum(len(w[4]) for w in wrong),time.time()-t,wrong
-keys=[("C",s,by) for by in ("wx-spline","wx-linear","wx-near","cubic","lanczos") for s in (1.5,2,2.5,3,4)]+[("C",3,"double-linear"),("C",4,"double-linear"),("-",3,"wx-spline"),("-",2,"wx-linear")]
-with ThreadPoolExecutor(4) as pool: table=list(pool.map(one,keys))
-real=lambda w: not w[0].startswith("made"); size=lambda w:int(w[0].split("_")[2])
-for key,miss,more,t,wrong in table:
-    a=sum(w[2] for w in wrong if real(w)); b=sum(len(w[4]) for w in wrong if real(w))
-    by=collections.Counter()
-    for w in wrong:
-        if not real(w): by[size(w)]+=w[2]
-    print("RESULT",key,"real: missing",a,"extra",b,"; made: missing",miss-a,"extra",more-b,"by size",sorted(by.items()),f"{t:.0f} s")
-for key,miss,more,t,wrong in table:
-    if key[0]=="C" and key[1] in (2,3):
-        print("DETAIL",key)
-        for w in wrong:
-            if real(w): print("   ",w)
+    return key,[read(job(t),key[1],11,key[0]) for t in todo]
+with ThreadPoolExecutor(4) as pool: table=dict(pool.map(one,KEYS))
+n=len(REAL)*len(MARGINS); print("real pictures",len(REAL),"with",len(MARGINS),"margins, texts",sum(len(c[2]) for c in REAL)*len(MARGINS),"; made pictures",len(MADE),"texts",sum(len(c[2]) for c in MADE))
+def tell(name,got):
+    res=[judge(g,t[0][2]) for g,t in zip(got,todo)]
+    none=sum(1 for g,t in zip(got,todo) if t[0][2] and not g and not t[0][0].startswith("made"))
+    print("RESULT",name,"real missing",sum(len(a) for a,b in res[:n]),"extra",sum(len(b) for a,b in res[:n]),"nothing read",none,"; made missing",sum(len(a) for a,b in res[n:]),"extra",sum(len(b) for a,b in res[n:]))
+    return res
+results={k:tell(k,table[k]) for k in KEYS}
+for a in KEYS:
+    for b in KEYS:
+        if a!=b and a[0]!=b[0] and a[0].startswith("wx") and b[0].startswith("wx"): tell(("first",a,"and if nothing",b),[x or y for x,y in zip(table[a],table[b])])
+for k in KEYS:
+    print("DETAIL",k); by=collections.Counter()
+    for (miss,more),((f,box,want),M) in list(zip(results[k],todo))[:n]:
+        if miss or more: by[(f,"part" if box else "whole",tuple(miss),tuple(more))]+=1
+    for x,c in sorted(by.items()): print("   ",c,x)
