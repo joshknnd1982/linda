@@ -517,3 +517,15 @@ def test_settingsDialogFromTheMenuChangesTheNvdaKeysAndLayout(desktop: DesktopSe
 	assert "firstLetterNavigation = False" in saved, saved
 	desktop.close()
 	assertExitedCleanly(nvda)
+
+
+def test_labelOfAListIsNotReadAsTheTextOfItsDialog(desktop: DesktopSession):
+	nvda = start(desktop, SESSION_CONFIG)
+	desktop.expect(*AT_START, since=0, timeout=STARTUP_BOUND)
+	step(desktop, "Insert+control+p", "Configuration Profiles dialog…")
+	# The list is inside a scroll pane, which is the object after the label "Triggers".
+	step(desktop, "alt+t", "Profile Triggers dialog", "Triggers list", timeout=10)
+	desktop.press("Escape")
+	step(desktop, "Escape", *AT_START)
+	desktop.close()
+	assertExitedCleanly(nvda)
