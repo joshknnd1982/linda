@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cases: [ "askpass tk zenity xclock" ]
+        cases: [ "askpass tk xmessage xclock" ]
     steps:
       - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
