@@ -142,9 +142,14 @@ class ScreenBitmap:
 			for row in range(height):
 				start = ((top - y + row) * w + left - x) * 4
 				data[start : start + width * 4] = image[row * width * 4 : (row + 1) * width * 4]
-		if (self.width, self.height) != (w, h):
-			data = _scale(data, w, h, self.width, self.height)
-		return ((PixelQuad * self.width) * self.height).from_buffer_copy(data)
+		return toPixelArray(data, w, h, self.width, self.height)
+
+
+def toPixelArray(data: bytearray, width: int, height: int, newWidth: int, newHeight: int) -> ctypes.Array:
+	"""BGRX pixels scaled to another size, as recognizers take them: rows of PixelQuad, top first."""
+	if (newWidth, newHeight) != (width, height):
+		data = _scale(data, width, height, newWidth, newHeight)
+	return ((PixelQuad * newWidth) * newHeight).from_buffer_copy(data)
 
 
 def _scale(data: bytearray, width: int, height: int, newWidth: int, newHeight: int) -> bytearray:
