@@ -1,7 +1,7 @@
 {
   description = "My fork only, a test branch: what Linda says in windows that tell her nothing";
   inputs.sona.url = "github:sona-linux/Sona/466e8a9";
-  inputs.sona.inputs.linda.url = "github:joshknnd1982/linda/ba584a7cc8be9409635b8528437c233d1a94b977";
+  inputs.sona.inputs.linda.url = "github:joshknnd1982/linda/743a37c08e9fe1ec0da58becdbfb85c14dd6bb97";
   outputs = { self, sona }:
     let
       system = "x86_64-linux";
