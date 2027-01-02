@@ -1,0 +1,461 @@
+[
+[
+"fixture-controls_0.png",
+null,
+[
+"Delete the old letters?",
+"Keep the letters",
+"Throw them away"
+]
+],
+[
+"fixture-controls_1.png",
+null,
+[
+"Delete the old letters?",
+"Keep the letters",
+"Throw them away"
+]
+],
+[
+"fixture-controls_1.png",
+[
+16,
+112,
+400,
+144
+],
+[
+"Throw them away"
+]
+],
+[
+"fixture-controls_2.png",
+null,
+[
+"Delete the old letters?",
+"Keep the letters",
+"Throw them away"
+]
+],
+[
+"fixture-controls_2.png",
+[
+16,
+56,
+400,
+92
+],
+[
+"Keep the letters"
+]
+],
+[
+"fixture-controls_3.png",
+null,
+[
+"Delete the old letters?",
+"Keep the letters",
+"Throw them away"
+]
+],
+[
+"fixture-controls_3.png",
+[
+16,
+112,
+400,
+144
+],
+[
+"Throw them away"
+]
+],
+[
+"game_0.png",
+null,
+[
+"Space game",
+"New game",
+"Load game",
+"Options"
+]
+],
+[
+"game_1.png",
+null,
+[
+"Space game",
+"New game",
+"Load game",
+"Options"
+]
+],
+[
+"game_1.png",
+[
+368,
+364,
+528,
+400
+],
+[
+"Load game"
+]
+],
+[
+"game_2.png",
+null,
+[
+"Space game",
+"New game",
+"Load game",
+"Options"
+]
+],
+[
+"game_2.png",
+[
+368,
+436,
+488,
+468
+],
+[
+"Options"
+]
+],
+[
+"tk-message_0.png",
+null,
+[
+"The disk is almost full. Delete",
+"some files?",
+"OK"
+]
+],
+[
+"tk-message_1.png",
+null,
+[
+"The disk is almost full. Delete",
+"some files?",
+"OK"
+]
+],
+[
+"tk_0.png",
+null,
+[
+"Letter",
+"Good morning",
+"Send it",
+"Throw away"
+]
+],
+[
+"tk_1.png",
+null,
+[
+"Letter",
+"Good morning",
+"Send it",
+"Throw away"
+]
+],
+[
+"tk_1.png",
+[
+112,
+56,
+304,
+80
+],
+[]
+],
+[
+"tk_2.png",
+null,
+[
+"Letter",
+"Good morning",
+"Send it",
+"Throw away"
+]
+],
+[
+"tk_2.png",
+[
+160,
+80,
+256,
+116
+],
+[
+"Send it"
+]
+],
+[
+"tk_3.png",
+null,
+[
+"Letter",
+"Good morning",
+"Send it",
+"Throw away"
+]
+],
+[
+"tk_3.png",
+[
+144,
+112,
+280,
+148
+],
+[
+"Throw away"
+]
+],
+[
+"tk_4.png",
+null,
+[
+"Letter",
+"Good morning",
+"Send it",
+"Throw away"
+]
+],
+[
+"tk_5.png",
+[
+1,
+31,
+104,
+77
+],
+[
+"Open letter",
+"Print letter"
+]
+],
+[
+"tk_6.png",
+[
+0,
+56,
+104,
+76
+],
+[
+"Print letter"
+]
+],
+[
+"tk_7.png",
+[
+144,
+112,
+280,
+148
+],
+[
+"Throw away"
+]
+],
+[
+"fixture-menu_0.png",
+null,
+[
+"Start a new journey",
+"Continue the journey",
+"Choose the language"
+]
+],
+[
+"fixture-menu_1.png",
+null,
+[
+"Start a new journey",
+"Continue the journey",
+"Choose the language"
+]
+],
+[
+"fixture-menu_1.png",
+[
+16,
+60,
+384,
+100
+],
+[
+"Continue the journey"
+]
+],
+[
+"fixture-menu_2.png",
+null,
+[
+"Start a new journey",
+"Continue the journey",
+"Choose the language"
+]
+],
+[
+"fixture-menu_2.png",
+[
+16,
+100,
+384,
+140
+],
+[
+"Choose the language"
+]
+],
+[
+"fixture-menu_3.png",
+null,
+[
+"Start a new journey",
+"Continue the journey",
+"Choose the language"
+]
+],
+[
+"fixture-menu_3.png",
+[
+16,
+60,
+384,
+100
+],
+[
+"Continue the journey"
+]
+],
+[
+"java-ask_0.png",
+null,
+[
+"Delete the old letters?",
+"No",
+"Yes"
+]
+],
+[
+"java-ask_1.png",
+null,
+[
+"Delete the old letters?",
+"No",
+"Yes"
+]
+],
+[
+"java-ask_1.png",
+[
+104,
+52,
+160,
+76
+],
+[
+"No"
+]
+],
+[
+"java_0.png",
+null,
+[
+"Good morning",
+"Send it"
+]
+],
+[
+"java_1.png",
+null,
+[
+"Good morning",
+"Send it"
+]
+],
+[
+"java_1.png",
+[
+408,
+12,
+464,
+32
+],
+[
+"Send it"
+]
+],
+[
+"java_2.png",
+null,
+[
+"Good morning",
+"Send it"
+]
+],
+[
+"java_2.png",
+[
+104,
+8,
+392,
+36
+],
+[]
+],
+[
+"java_3.png",
+null,
+[
+"Good morning",
+"Send it"
+]
+],
+[
+"java_3.png",
+[
+408,
+12,
+464,
+32
+],
+[
+"Send it"
+]
+],
+[
+"java_4.png",
+null,
+[
+"Good morning",
+"Send it"
+]
+],
+[
+"xmessage_0.png",
+null,
+[
+"The printer is out of paper",
+"Okay",
+"Cancel"
+]
+],
+[
+"xmessage_1.png",
+null,
+[
+"The printer is out of paper",
+"Okay",
+"Cancel"
+]
+]
+]

@@ -1,0 +1,14 @@
+name: Which cleaning lets Tesseract read silent windows best (my fork only)
+on: { push: { branches: [ silent-ocr-try ] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - run: |
+          nix-shell -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/nixos-unstable.tar.gz \
+            -p 'python3.withPackages (p: [ p.pillow ])' tesseract \
+            --run 'tesseract --version 2>&1 | head -1; python3 -u run.py' 2>&1 | tail -400
