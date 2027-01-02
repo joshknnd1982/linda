@@ -18,6 +18,8 @@ cases = {
  "game": ([E["PYGAME"], A + "game.py"], "Space game", ["Down", "Down"], {"SDL_AUDIODRIVER": "dummy", "SDL_VIDEODRIVER": "x11"}),
  "xmessage": ([E["XMESSAGE"], "-buttons", "Okay,Cancel", "The printer is out of paper"], "xmessage", ["Tab"], {}),
  "askpass": ([E["ASKPASS"], "Password for the server"], ".", ["a"], {}),
+ "fixture-controls": ([py, A + "silentWindow.py", "controls", "Silent program"], "Silent program", ["Tab", "Tab", "Tab"], {"NO_AT_BRIDGE": "1"}),
+ "fixture-menu": ([py, A + "silentWindow.py", "menu", "Silent program"], "Silent program", ["Down", "Down", "Up"], {"NO_AT_BRIDGE": "1"}),
  "xclock": ([E["XCLOCK"], "-digital"], "xclock", ["Tab"], {}),
  "zenity": ([E["ZENITY"], "--question", "--title", "System change", "--text", "Restart the computer now?"], "System change", ["Tab"], {}),
  "zenity-deaf": ([E["ZENITY"], "--question", "--title", "System change", "--text", "Restart the computer now?"], "System change", ["Tab"], deaf),
@@ -64,7 +66,11 @@ win = until(found, 50)
 if win and sh("xdotool", "getactivewindow") != win: sh("xdotool", "windowactivate", "--sync", win)
 time.sleep(5)
 out = [f"CASE {case} | Linda up {bool(up)} | window {win} called '{sh('xdotool', 'getwindowname', win) if win else ''}' class {sh('xprop', '-id', win, 'WM_CLASS', '_NET_WM_PID') if win else ''!r}", "  opens: " + heard(mark)]
-for k in keys: mark = size(); sh("xdotool", "key", k); time.sleep(1.8); out.append(f"  {k}: " + heard(mark))
+shots = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots"); os.makedirs(shots, exist_ok=True)
+def shot(n): sh(E["MAGICK"], "import", "-window", "root", f"{shots}/{case}_{n}.png")
+open(f"{shots}/{case}.txt", "w").write(" ".join(sh("xdotool", "getwindowgeometry", "--shell", win).split()) if win else "")
+shot(0)
+for i, k in enumerate(keys, 1): mark = size(); sh("xdotool", "key", k); time.sleep(1.8); out.append(f"  {k}: " + heard(mark)); shot(i)
 mark = size(); sh("xdotool", "key", "Insert+t"); time.sleep(2); out.append("  title key: " + heard(mark))
 mark = size(); sh("xdotool", "key", "Insert+r"); until(lambda: re.search("Result|failed|not installed|not visible|unavailable", heard(mark)), 40); time.sleep(1.5); out.append("  Linda+R: " + heard(mark))
 mark = size(); sh("xdotool", "key", "Insert+Down"); time.sleep(5); out.append("  read all: " + heard(mark))

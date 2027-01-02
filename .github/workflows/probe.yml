@@ -1,5 +1,5 @@
 name: Windows that tell Linda nothing (my fork only)
-on: { push: { branches: [ silent-changed ] } }
+on: { push: { branches: [ silent-shots ] } }
 permissions: { contents: read }
 jobs:
   probe:
@@ -8,9 +8,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cases: [ "tk tk-untitled tk-message", "java java-bridge java-ask", "java-ask-bridge game xmessage", "askpass xclock zenity", "zenity-deaf yad-deaf controls-gtk3", "controls-gtk4 controls-qt6" ]
+        cases: [ "tk tk-message game fixture-controls", "java java-ask xmessage fixture-menu" ]
     steps:
       - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31
       - run: nix build --accept-flake-config -L -o kit . 2>&1 | tail -5; test -e kit
       - run: bash run.sh ${{ matrix.cases }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ strategy.job-index }}", path: shots }
