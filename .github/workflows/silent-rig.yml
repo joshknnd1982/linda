@@ -1,0 +1,27 @@
+# My fork only, on test branches: Linda's own tests of windows that tell her nothing.
+name: Linda's own tests (my fork only)
+on: { push: { branches: [ silent-rig-base, silent-rig ] } }
+permissions: { contents: read }
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [ test_inaccessibleWindows.py, test_ocr.py, test_javaMenus.py, test_boot.py ]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build
+        run: |
+          nix develop --accept-flake-config . -c bash -c '
+            meson setup build -Dcldr_data="$LINDA_NVDA_CLDR_DIR" -Dlouis_tables="$LINDA_LOUIS_TABLES_DIR" \
+              -Despeak_library="$LINDA_ESPEAK_LIB" -Despeak_data="$LINDA_ESPEAK_DATA_DIR" -Dicu_lib_dir="$LINDA_ICU_LIB_DIR" \
+              -Dmathcat_library="$LINDA_MATHCAT_LIB" -Dmathcat_data="$LINDA_MATHCAT_DIR" \
+              -Dopenevv_driver="$LINDA_OPENEVV_DRIVER_DIR" -Drig_tests=enabled && meson compile -C build' > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          tail -3 build.log
+      - name: Test
+        run: |
+          LINDA_RIG_WM=marco nix develop --accept-flake-config . -c bash -c 'meson devenv -C build --workdir "$PWD" tests/linux/rig python3 -m pytest -q -rs tests/linux/${{ matrix.tests }}' 2>&1 | tail -70; exit ${PIPESTATUS[0]}
