@@ -1,15 +1,7 @@
 name: The passphrase window (my fork only)
-on: { push: { branches: [ askpass-probe ] } }
+on: { push: { branches: [ askpass-eval ] } }
 permissions: { contents: read }
 jobs:
-  state:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
-      - run: nix build --accept-flake-config -L -o kit . 2>&1 | tail -5; test -e kit
-      - run: bash run.sh askpass
   sona:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -24,4 +16,4 @@ jobs:
             let s = builtins.getFlake "github:sona-linux/Sona/466e8a9";
                 d = "${{ matrix.desktops }}";
                 c = (s.nixosConfigurations.sona-iso.extendModules { modules = if d == "" then [ ] else [ ({ lib, ... }: { sona.desktopChoice = lib.mkForce { desktops = [ d ]; }; }) ]; }).config;
-            in { desktops = "${{ matrix.desktops }}"; asked = c.programs.ssh.enableAskPassword; with = toString c.programs.ssh.askPassword; set = c.environment.variables.SSH_ASKPASS or "not set"; git = c.environment.variables.GIT_ASKPASS or "not set"; }' 2>&1 | tail -12 | sed 's/^/EVAL /'
+            in { desktops = "${{ matrix.desktops }}"; asked = c.programs.ssh.enableAskPassword; program = toString c.programs.ssh.askPassword; set = c.environment.variables.SSH_ASKPASS or "not set"; git = c.environment.variables.GIT_ASKPASS or "not set"; }' 2>&1 | tail -12 | sed 's/^/EVAL /'
