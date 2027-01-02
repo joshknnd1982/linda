@@ -1,10 +1,10 @@
 name: Windows that tell Linda nothing (my fork only)
-on: { push: { branches: [ silent-windows-probe ] } }
+on: { push: { branches: [ silent-changed ] } }
 permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
