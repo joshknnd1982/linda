@@ -1,6 +1,6 @@
 import json, subprocess, sys, time, types, collections, os
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import parts
 src=open("silentWindows.py",encoding="utf-8").read()
 B=collections.namedtuple("RectLTRB","left top right bottom")
@@ -25,18 +25,41 @@ def read(im,scale,psm):
     out=[" ".join(t for _r,t in l).strip("|[]{}_~ ") for l in L.values()]
     return [t for t in out if any(c.isalnum() for c in t)]
 cases=json.load(open("cases.json")); table=[]
+LABELS=["Delete the old letters?","Save as","Cancel","Options and settings","No","Yes","OK","Print 24 pages","Good morning"]
+for fn in sorted(os.environ["FONTS"].split()):
+    short=os.path.basename(fn)[:-4]
+    for z in (9,10,11,12,13,14,16,18,20,24,30,40):
+        font=ImageFont.truetype(fn,z)
+        for k,(fg,bg,btn,edge) in enumerate((((0,0,0),(240,240,240),(225,225,225),(160,160,160)),((235,235,235),(40,40,45),(60,60,66),(110,110,120)))):
+            im=Image.new("RGB",(z*34+40,z*16+70),bg); d=ImageDraw.Draw(im)
+            for i,t in enumerate(LABELS):
+                x,y=12+(i%3)*z*11,10+(i//3)*z*5; w=d.textlength(t,font=font)
+                if i in (1,2,4,5,6): d.rounded_rectangle((x-6,y-5,x+w+6,y+z*1.4+3),4,fill=btn,outline=edge)
+                d.text((x,y),t,font=font,fill=fg)
+            name=f"made_{short}_{z}_{'light' if k==0 else 'dark'}.png"; im.save("pics/"+name); cases.append([name,None,LABELS])
 def one(key):
     how,scale,psm=key; wrong=[]; t=time.time()
     for f,box,want in cases:
         im=Image.open("pics/"+f).convert("RGB"); im=im.crop(box) if box else im
         got=read(clean(im,how),scale,psm)
-        miss=[x for x in want if x not in got]; more=[x for x in got if x not in want]
+        joined=" | ".join(got); miss=[]
+        for x in sorted(want,key=len,reverse=True):
+            if x in joined: joined=joined.replace(x,"",1)
+            else: miss.append(x)
+        more=[x.strip() for x in joined.split("|") if x.strip()]
         if miss or more: wrong.append((f,"part" if box else "whole",len(miss),miss,more))
     return key,sum(w[2] for w in wrong),sum(len(w[4]) for w in wrong),time.time()-t,wrong
-keys=[(h,s,p) for h in ("-","L","C","CL") for s in (2,3,4,5) for p in (11,6,3)]
+keys=[(h,s,p) for h in ("-","L","C") for s in (1,1.5,2,2.5,3,4) for p in (11,)]
 with ThreadPoolExecutor(4) as pool: table=list(pool.map(one,keys))
-table.sort(key=lambda r:(r[1]+r[2],r[3]))
-for key,miss,more,t,wrong in table: print("RESULT",key,"missing",miss,"extra",more,f"{t:.0f} s")
-for key,miss,more,t,wrong in table[:4]+[r for r in table if r[0]==("L",3,11)]:
-    print("DETAIL",key)
-    for w in wrong: print("   ",w)
+real=lambda w: not w[0].startswith("made"); size=lambda w:int(w[0].split("_")[2])
+for key,miss,more,t,wrong in table:
+    a=sum(w[2] for w in wrong if real(w)); b=sum(len(w[4]) for w in wrong if real(w))
+    by=collections.Counter()
+    for w in wrong:
+        if not real(w): by[size(w)]+=w[2]
+    print("RESULT",key,"real: missing",a,"extra",b,"; made: missing",miss-a,"extra",more-b,"by size",sorted(by.items()),f"{t:.0f} s")
+for key,miss,more,t,wrong in table:
+    if key[1] in (2,2.5,3) and key[0]=="C" or key==("L",3,11):
+        print("DETAIL",key)
+        for w in wrong:
+            if real(w): print("   ",w)

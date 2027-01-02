@@ -75,7 +75,6 @@ null,
 "game_0.png",
 null,
 [
-"Space game",
 "New game",
 "Load game",
 "Options"
@@ -85,7 +84,6 @@ null,
 "game_1.png",
 null,
 [
-"Space game",
 "New game",
 "Load game",
 "Options"
@@ -94,10 +92,10 @@ null,
 [
 "game_1.png",
 [
-368,
-364,
-528,
-400
+53,
+128,
+213,
+164
 ],
 [
 "Load game"
@@ -107,7 +105,6 @@ null,
 "game_2.png",
 null,
 [
-"Space game",
 "New game",
 "Load game",
 "Options"
@@ -116,10 +113,10 @@ null,
 [
 "game_2.png",
 [
-368,
-436,
-488,
-468
+53,
+200,
+173,
+232
 ],
 [
 "Options"
