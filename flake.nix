@@ -34,6 +34,7 @@
         JAVA = "${pkgs.jdk}/bin/java"; BRIDGE = "${bridge}"; PYTK = "${pytk}/bin/python3";
         PYGAME = "${pkgs.python3.withPackages (p: [ p.pygame-ce ])}/bin/python3";
         XMESSAGE = "${pkgs.xmessage}/bin/xmessage"; ASKPASS = "${pkgs.x11_ssh_askpass}/libexec/x11-ssh-askpass";
+        KSSH = "${pkgs.kdePackages.ksshaskpass.out}/bin/ksshaskpass";
         ZENITY = "${pkgs.zenity}/bin/zenity"; YAD = "${pkgs.yad}/bin/yad"; XCLOCK = "${pkgs.xclock}/bin/xclock";
         TESS = "${pkgs.tesseract.override { enableLanguages = [ "eng" ]; }}/bin";
         FONTCONFIG_FILE = "${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}";
