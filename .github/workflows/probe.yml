@@ -1,5 +1,5 @@
 name: Windows that tell Linda nothing (my fork only)
-on: { push: { branches: [ silent-changed ] } }
+on: { push: { branches: [ report-packaged ] } }
 permissions: { contents: read }
 jobs:
   probe:
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cases: [ "tk tk-untitled tk-message", "java java-bridge java-ask", "java-ask-bridge game xmessage", "askpass xclock zenity", "zenity-deaf yad-deaf controls-gtk3", "controls-gtk4 controls-qt6" ]
+        cases: [ "tk zenity", "java controls-qt6" ]
     steps:
       - uses: actions/checkout@v5
       - uses: cachix/install-nix-action@v31

@@ -66,11 +66,12 @@ time.sleep(5)
 out = [f"CASE {case} | Linda up {bool(up)} | window {win} called '{sh('xdotool', 'getwindowname', win) if win else ''}' class {sh('xprop', '-id', win, 'WM_CLASS', '_NET_WM_PID') if win else ''!r}", "  opens: " + heard(mark)]
 for k in keys: mark = size(); sh("xdotool", "key", k); time.sleep(1.8); out.append(f"  {k}: " + heard(mark))
 mark = size(); sh("xdotool", "key", "Insert+t"); time.sleep(2); out.append("  title key: " + heard(mark))
-mark = size(); sh("xdotool", "key", "Insert+r"); until(lambda: re.search("Result|failed|not installed|not visible|unavailable", heard(mark)), 40); time.sleep(1.5); out.append("  Linda+R: " + heard(mark))
-mark = size(); sh("xdotool", "key", "Insert+Down"); time.sleep(5); out.append("  read all: " + heard(mark))
+mark = size(); sh("xdotool", "key", "Insert+F1"); until(lambda: "\nkernel: " in read(log)[mark:], 60); time.sleep(3); out.append("  Linda+F1: " + heard(mark))
+REPORT = read(log)[mark:].partition("Developer info for navigator object:")[2][:9000]
 if not win or not up: out.append("  app: " + read(work + "/app.out")[-500:] + " linda: " + (read(work + "/linda.out") + read(log))[-700:])
 out.append("  errors: " + str([l[:160] for l in re.findall(r"^(?:ERROR|CRITICAL).*(?:\n.*)?", read(log), re.M)][:4]))
 print("\n".join(l[:900] for l in out))
+print("\n".join("REPORT " + l[:200] for l in REPORT.splitlines()))
 for q in (p, g, r, wm):
     try: os.killpg(q.pid, 9)
     except ProcessLookupError: pass
