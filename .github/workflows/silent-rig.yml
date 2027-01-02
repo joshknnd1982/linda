@@ -1,0 +1,27 @@
+# My fork only, on test branches: Linda's own tests of windows that tell her nothing.
+name: Linda's own tests (my fork only)
+on: { push: { branches: [ wine-eight-changed ] } }
+permissions: { contents: read }
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [ test_wine_a11y.py ]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build
+        run: |
+          nix develop --accept-flake-config . -c bash -c '
+            meson setup build -Dcldr_data="$LINDA_NVDA_CLDR_DIR" -Dlouis_tables="$LINDA_LOUIS_TABLES_DIR" \
+              -Despeak_library="$LINDA_ESPEAK_LIB" -Despeak_data="$LINDA_ESPEAK_DATA_DIR" -Dicu_lib_dir="$LINDA_ICU_LIB_DIR" \
+              -Dmathcat_library="$LINDA_MATHCAT_LIB" -Dmathcat_data="$LINDA_MATHCAT_DIR" \
+              -Dopenevv_driver="$LINDA_OPENEVV_DRIVER_DIR" -Drig_tests=enabled && meson compile -C build' > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          tail -3 build.log
+      - name: Test
+        run: |
+          LINDA_RIG_WM=marco nix develop --accept-flake-config . -c bash -c 'meson devenv -C build --workdir "$PWD" tests/linux/rig sh -c "for i in 1 2 3 4 5 6 7 8; do python3 -m pytest -q -p no:cacheprovider tests/linux/${{ matrix.tests }} -k wineNativeAtspiAndOwnGuiSwitching; done; true"' 2>&1 | grep -E '[0-9]+ (passed|failed)|^E  '; exit ${PIPESTATUS[0]}
