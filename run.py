@@ -1,20 +1,26 @@
 import json, subprocess, sys, time, types, collections, os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
-import parts
+import importlib.util, wx
+_sp=importlib.util.spec_from_file_location("pkg.textPicture","textPicture.py"); tp=importlib.util.module_from_spec(_sp); sys.modules["pkg.textPicture"]=tp; _sp.loader.exec_module(tp)
 src=open("silentWindows.py",encoding="utf-8").read()
 B=collections.namedtuple("RectLTRB","left top right bottom")
 for n in ("config","locationHelper","logHandler","pkg","pkg.tesseract","pkg.x11Windows"): sys.modules[n]=types.ModuleType(n)
-sys.modules["locationHelper"].RectLTRB=B; sys.modules["logHandler"].log=None; sys.modules["pkg"].__path__=[]
+sys.modules["locationHelper"].RectLTRB=B; sys.modules["logHandler"].log=None; sys.modules["pkg"].__path__=[]; sys.modules["pkg"].textPicture=tp
 m=types.ModuleType("pkg.s"); m.__package__="pkg"; sys.modules["pkg.s"]=m; exec(compile(src,"s","exec"),m.__dict__)
 def clean(im,how):
     w,h=im.size; b=bytearray(im.convert("RGBA").tobytes("raw","BGRA")); b[3::4]=bytes(w*h); b=bytes(b); rows=[b[i*w*4:(i+1)*w*4] for i in range(h)]
     plain=m._commonest(b,8); rows=m._withOneBackground(rows,plain)
-    if "C" in how: rows=parts.withoutOther(rows,plain)
-    if "L" in how: rows=m._withoutFrames(rows,plain)
+    if "C" in how: rows=tp.withTextAlone(rows,plain)
     M=12; W,H=w+2*M,h+2*M; out=Image.new("RGB",(W,H),(plain[2],plain[1],plain[0])); out.paste(Image.frombytes("RGB",(w,h),b"".join(rows),"raw","BGRX"),(M,M)); return out
-def read(im,scale,psm):
-    f=min(scale,(6e6/(im.width*im.height))**.5); im=im.resize((int(im.width*f),int(im.height*f)),Image.BICUBIC).convert("L")
+WX={"wx-spline":wx.IMAGE_QUALITY_BICUBIC,"wx-linear":wx.IMAGE_QUALITY_BILINEAR,"wx-near":wx.IMAGE_QUALITY_NEAREST}
+def enlarge(im,w,h,by):
+    if by in WX:
+        i=wx.Image(im.width,im.height,bytearray(im.tobytes())); i.Rescale(w,h,WX[by]); return Image.frombytes("RGB",(w,h),bytes(i.GetData()))
+    if by=="double-linear": return enlarge(enlarge(im,im.width*2,im.height*2,"wx-near"),w,h,"wx-linear")
+    return im.resize((w,h),{"cubic":Image.BICUBIC,"lanczos":Image.LANCZOS}[by])
+def read(im,scale,psm,by):
+    f=min(scale,(6e6/(im.width*im.height))**.5); im=enlarge(im,int(im.width*f),int(im.height*f),by).convert("L")
     s=im.tobytes()[::97]
     if sum(s)<128*len(s): im=im.point(lambda v:255-v)
     p=subprocess.run(["tesseract","stdin","stdout","-l","eng","--dpi",str(int(96*f)),"--psm",str(psm),"tsv"],input=b"P5\n%d %d\n255\n"%im.size+im.tobytes(),capture_output=True,env={**os.environ,"OMP_THREAD_LIMIT":"1"})
@@ -38,10 +44,10 @@ for fn in sorted(os.environ["FONTS"].split()):
                 d.text((x,y),t,font=font,fill=fg)
             name=f"made_{short}_{z}_{'light' if k==0 else 'dark'}.png"; im.save("pics/"+name); cases.append([name,None,LABELS])
 def one(key):
-    how,scale,psm=key; wrong=[]; t=time.time()
+    how,scale,by=key; wrong=[]; t=time.time()
     for f,box,want in cases:
         im=Image.open("pics/"+f).convert("RGB"); im=im.crop(box) if box else im
-        got=read(clean(im,how),scale,psm)
+        got=read(clean(im,how),scale,11,by)
         joined=" | ".join(got); miss=[]
         for x in sorted(want,key=len,reverse=True):
             if x in joined: joined=joined.replace(x,"",1)
@@ -49,7 +55,7 @@ def one(key):
         more=[x.strip() for x in joined.split("|") if x.strip()]
         if miss or more: wrong.append((f,"part" if box else "whole",len(miss),miss,more))
     return key,sum(w[2] for w in wrong),sum(len(w[4]) for w in wrong),time.time()-t,wrong
-keys=[(h,s,p) for h in ("-","L","C") for s in (1,1.5,2,2.5,3,4) for p in (11,)]
+keys=[("C",s,by) for by in ("wx-spline","wx-linear","wx-near","cubic","lanczos") for s in (1.5,2,2.5,3,4)]+[("C",3,"double-linear"),("C",4,"double-linear"),("-",3,"wx-spline"),("-",2,"wx-linear")]
 with ThreadPoolExecutor(4) as pool: table=list(pool.map(one,keys))
 real=lambda w: not w[0].startswith("made"); size=lambda w:int(w[0].split("_")[2])
 for key,miss,more,t,wrong in table:
@@ -59,7 +65,7 @@ for key,miss,more,t,wrong in table:
         if not real(w): by[size(w)]+=w[2]
     print("RESULT",key,"real: missing",a,"extra",b,"; made: missing",miss-a,"extra",more-b,"by size",sorted(by.items()),f"{t:.0f} s")
 for key,miss,more,t,wrong in table:
-    if key[1] in (2,2.5,3) and key[0]=="C" or key==("L",3,11):
+    if key[0]=="C" and key[1] in (2,3):
         print("DETAIL",key)
         for w in wrong:
             if real(w): print("   ",w)

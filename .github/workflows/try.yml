@@ -10,5 +10,5 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - run: |
           nix-shell -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/nixos-unstable.tar.gz \
-            -p 'python3.withPackages (p: [ p.pillow ])' tesseract dejavu_fonts liberation_ttf \
+            -p 'python3.withPackages (p: [ p.pillow p.wxpython ])' tesseract dejavu_fonts liberation_ttf \
             --run 'tesseract --version 2>&1 | head -1; export FONTS="$(for f in DejaVuSans.ttf LiberationSans-Regular.ttf LiberationSans-Bold.ttf DejaVuSansMono.ttf; do find $(echo $buildInputs $nativeBuildInputs) -name $f | head -1; done)"; echo $FONTS; python3 -u run.py' 2>&1 | tail -400

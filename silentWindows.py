@@ -31,12 +31,13 @@ import time
 from collections import Counter, defaultdict, deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import cache
 
 import config
 from locationHelper import RectLTRB
 from logHandler import log
 
-from . import tesseract, x11Windows
+from . import tesseract, textPicture, x11Windows
 
 #: The pixels, across and down, of the cells two pictures of a window are compared by. They are low, as the
 #: lines of a menu touch, and the edge of one must not take much of the next.
@@ -58,8 +59,8 @@ WHOLE_SHARE = 0.5
 #: The pixels of plain background put round what is recognized: Tesseract reads text at an image's edge
 #: badly, and what is really round a change is cut text, which it reads as signs.
 MARGIN = 12
-#: How sure of a word, in percent, Tesseract is at least, for the word to be said: it takes the frames of
-#: buttons and fields for letters, and is not sure of them.
+#: How sure of a word, in percent, Tesseract is at least, for the word to be said: it takes parts of
+#: pictures for letters, and is not sure of them.
 LEAST_CONFIDENCE = 50
 #: The least pixels, across and down, of a part of a window that has a background of its own, as the
 #: highlighted line of a menu has.
@@ -70,12 +71,14 @@ MOST_PATCHES = 30
 FRAME_WIDTH, FRAME_HEIGHT = 12, 8
 #: How many pixels of a text may look otherwise in other colours, for it to be the same text.
 MOST_OTHER_PIXELS = 3
-#: The least pixels, across and down, and the most pixels of thickness, of the lines of a frame.
-LEAST_LINE_WIDTH, LEAST_LINE_HEIGHT, MOST_LINE_THICKNESS = 32, 12, 4
+#: How many times as much there is of a menu's background as of its highlight, for them to be told apart.
+CLEARLY_MORE = 1.1
 #: The most pixels, across, of a text cursor.
 TEXT_CURSOR_WIDTH = 2
 #: What lines that touch a text are recognized as.
 _LINE_SIGNS = "|[]{}_~"
+#: What a line by itself is recognized as, or a text cursor.
+_STROKES = {"I", "l"}
 #: How many windows are remembered as read, so that coming back to one says its title alone.
 REMEMBERED_WINDOWS = 100
 
@@ -445,8 +448,15 @@ def _cellsLeft(before: _Picture, after: _Picture, changed: set[_Cell]) -> set[_C
 	stride = (after.area.right - after.area.left) * 4
 	plain = _commonest(after.pixels, CELL_WIDTH)
 
+	@cache
+	def colours() -> Counter[bytes]:
+		return _colours(before.pixels, CELL_WIDTH) + _colours(after.pixels, CELL_WIDTH)
+
+	def startOf(cell: _Cell) -> int:
+		return cell[1] * CELL_HEIGHT * stride + cell[0] * CELL_WIDTH * 4
+
 	def plainness(picture: _Picture, cell: _Cell) -> int:
-		start = cell[1] * CELL_HEIGHT * stride + cell[0] * CELL_WIDTH * 4
+		start = startOf(cell)
 		width = min(CELL_WIDTH * 4, stride - cell[0] * CELL_WIDTH * 4)
 		rows = [picture.pixels[y : y + width] for y in range(start, start + CELL_HEIGHT * stride, stride)]
 		if any(row != row[:4] * (len(row) // 4) for row in rows):
@@ -456,7 +466,24 @@ def _cellsLeft(before: _Picture, after: _Picture, changed: set[_Cell]) -> set[_C
 			return 1
 		return 3 if rows[0][:4] == plain else 2
 
-	gain = {cell: plainness(before, cell) - plainness(after, cell) for cell in changed}
+	gain: dict[_Cell, int] = {}
+	#: The cells that had one colour and have another, neither of them the window's background.
+	recoloured: dict[_Cell, tuple[bytes, bytes]] = {}
+	for cell in changed:
+		was, now = plainness(before, cell), plainness(after, cell)
+		gain[cell] = was - now
+		if was == now == 2:
+			start = startOf(cell)
+			recoloured[cell] = before.pixels[start : start + 4], after.pixels[start : start + 4]
+	swaps = Counter(recoloured.values())
+	for cell, (old, new) in recoloured.items():
+		if (new, old) in swaps:
+			# One place has the colour that another had, as in a white menu on a grey window. The menu's
+			# own background is the one there is clearly more of; if neither is, both places are read.
+			if colours()[old] > CLEARLY_MORE * colours()[new]:
+				gain[cell] = 1
+			elif colours()[new] > CLEARLY_MORE * colours()[old]:
+				gain[cell] = -1
 	gained = {cell for cell in changed if gain[cell] > 0}
 	lost = {cell for cell in changed if gain[cell] < 0}
 
@@ -499,9 +526,14 @@ def _toScreen(place: _Place, area: RectLTRB) -> RectLTRB:
 	)
 
 
+def _colours(pixels: bytes, step: int) -> Counter[bytes]:
+	"""How often each colour is there among each step-th pixel."""
+	return Counter(pixels[x : x + 4] for x in range(0, len(pixels), 4 * step))
+
+
 def _commonest(pixels: bytes, step: int = 1) -> bytes:
 	"""The commonest colour among each step-th pixel."""
-	return Counter(pixels[x : x + 4] for x in range(0, len(pixels), 4 * step)).most_common(1)[0][0]
+	return _colours(pixels, step).most_common(1)[0][0]
 
 
 def _rows(picture: _Picture, part: RectLTRB) -> list[bytes]:
@@ -571,7 +603,7 @@ def _recognize(look: _Look, picture: _Picture, parts: list[RectLTRB]) -> list[_L
 	width, height = around.right - around.left, around.bottom - around.top
 	rows = _rows(picture, around)
 	plain = _commonest(b"".join(rows), CELL_WIDTH)
-	rows = _withoutFrames(_withOneBackground(rows, plain), plain)
+	rows = textPicture.withTextAlone(_withOneBackground(rows, plain), plain)
 	side, width, height = plain * MARGIN, width + 2 * MARGIN, height + 2 * MARGIN
 	pixels = bytearray(plain * width * MARGIN)
 	for row in rows:
@@ -609,13 +641,16 @@ def _recognize(look: _Look, picture: _Picture, parts: list[RectLTRB]) -> list[_L
 
 def _textOf(lines: list[_Line]) -> str:
 	"""What is said of lines of text: each without the signs before and after it that lines round it were
-	recognized as, and none that is nothing but signs, as pictures are recognized."""
+	recognized as, and none that is nothing but signs or one stroke, as pictures are recognized."""
 	texts = []
 	for line in lines:
 		words = [word.strip(_LINE_SIGNS) for word, _where in line]
 		isText = [any(character.isalnum() for character in word) for word in words]
-		if any(isText):
-			texts.append(" ".join(words[isText.index(True) : len(words) - isText[::-1].index(True)]))
+		if not any(isText):
+			continue
+		text = " ".join(words[isText.index(True) : len(words) - isText[::-1].index(True)])
+		if text not in _STROKES:
+			texts.append(text)
 	return "\n".join(texts)
 
 
@@ -683,51 +718,6 @@ def _toBackground(colour: bytes, plain: bytes) -> list[bytes]:
 		reach, room = max(own, 255 - own), (255 if isDark else 0) - new
 		tables.append(bytes(round(new + room * abs(value - own) / reach) for value in range(256)))
 	return tables
-
-
-def _withoutFrames(rows: list[bytes], plain: bytes) -> list[bytes]:
-	"""The rows of a picture without the thin lines round its buttons and fields, which Tesseract takes for
-	letters, or for a reason to leave the text between them out. A line that goes down is one of them only
-	next to the end of one that goes across, as the strokes of large letters go down as well."""
-	width, height = len(rows[0]) // 4, len(rows)
-	green = b"".join(rows)[1::4]
-	across = re.compile(rb"(.)\1{%d,}" % (LEAST_LINE_WIDTH - 1), re.DOTALL)
-	down = re.compile(rb"(.)\1{%d,}" % (LEAST_LINE_HEIGHT - 1), re.DOTALL)
-
-	def isThin(start: int, step: int, count: int) -> bool:
-		"""Whether the line that the pixel start is in is no thicker, going by step, than a frame's are."""
-		thickness = 1
-		for direction in (-step, step):
-			at = start + direction
-			for _pixel in range(min(count, MOST_LINE_THICKNESS)):
-				if not 0 <= at < len(green) or green[at] != green[start]:
-					break
-				thickness += 1
-				at += direction
-		return thickness <= MOST_LINE_THICKNESS
-
-	evened = [bytearray(row) for row in rows]
-	ends: dict[int, set[int]] = defaultdict(set)
-	for y in range(height):
-		row = y * width
-		for line in across.finditer(green, row, row + width):
-			left, right = line.start() - row, line.end() - row
-			if line[1][0] == plain[1] or not isThin(row + (left + right) // 2, width, height):
-				continue
-			evened[y][left * 4 : right * 4] = plain * (right - left)
-			for end in (left, right - 1):
-				for x in range(max(0, end - LEAST_LINE_HEIGHT), min(width, end + LEAST_LINE_HEIGHT + 1)):
-					ends[x].add(y)
-	for x, lineRows in ends.items():
-		column = green[x::width]
-		for line in down.finditer(column):
-			top, bottom = line.start(), line.end()
-			if line[1][0] == plain[1] or not isThin(((top + bottom) // 2) * width + x, 1, width):
-				continue
-			if any(top - LEAST_LINE_HEIGHT <= y <= bottom + LEAST_LINE_HEIGHT for y in lineRows):
-				for y in range(top, bottom):
-					evened[y][x * 4 : x * 4 + 4] = plain
-	return [bytes(row) for row in evened]
 
 
 def _whereIs(word: dict, info) -> RectLTRB:
