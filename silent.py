@@ -18,6 +18,7 @@ cases = {
  "game": ([E["PYGAME"], A + "game.py"], "Space game", ["Down", "Down"], {"SDL_AUDIODRIVER": "dummy", "SDL_VIDEODRIVER": "x11"}),
  "xmessage": ([E["XMESSAGE"], "-buttons", "Okay,Cancel", "The printer is out of paper"], "xmessage", ["Tab"], {}),
  "askpass": ([E["ASKPASS"], "Password for the server"], ".", ["a"], {}),
+ "askpass-alone": ([E["ASKPASS"], "Password for the server"], ".", ["a"], {}),
  "xclock": ([E["XCLOCK"], "-digital"], "xclock", ["Tab"], {}),
  "zenity": ([E["ZENITY"], "--question", "--title", "System change", "--text", "Restart the computer now?"], "System change", ["Tab"], {}),
  "zenity-deaf": ([E["ZENITY"], "--question", "--title", "System change", "--text", "Restart the computer now?"], "System change", ["Tab"], deaf),
@@ -52,6 +53,7 @@ sh("dbus-send", "--session", "--print-reply", "--dest=org.a11y.Bus", "/org/a11y/
 r = subprocess.Popen([E["LINDA"], "-c", work + "/conf", "-f", log, "--debug-logging"], stdout=open(work + "/linda.out", "w"), **quiet)
 up = until(lambda: "NVDA initialized" in read(log), 90); time.sleep(2)
 g = subprocess.Popen([py, A + "gtk.py", "3.0"], env=env, stdout=subprocess.DEVNULL, **quiet)
+if "alone" in case: time.sleep(1)
 first = until(lambda: sh("xdotool", "search", "--onlyvisible", "--name", "Readable window").split(), 40) or []
 time.sleep(3); mark = size()
 p = subprocess.Popen(cmd, env=env, cwd=work, stdout=open(work + "/app.out", "w"), **quiet)
@@ -61,7 +63,13 @@ def found():
     return active if active and active not in first and (not title or active in have) else None if time.time() < asked else (have[-1] if have and title else None)
 asked = time.time() + 12
 win = until(found, 50)
-if win and sh("xdotool", "getactivewindow") != win: sh("xdotool", "windowactivate", "--sync", win)
+if "askpass" in case:
+    for wait in (0, 1, 3):
+        time.sleep(wait)
+        print("STATE after", wait, "| root:", sh("xprop", "-root", "_NET_ACTIVE_WINDOW", "_NET_CLIENT_LIST").replace("\n", " "), "| focus:", sh("xdotool", "getwindowfocus"), "| heard:", heard(mark))
+    print("WINDOW", win, hex(int(win or 0)), sh("xprop", "-id", win or "0").replace("\n", " ; ")[:1500])
+    print("GEOMETRY", sh("xdotool", "getwindowgeometry", win or "0").replace("\n", " "))
+elif win and sh("xdotool", "getactivewindow") != win: sh("xdotool", "windowactivate", "--sync", win)
 time.sleep(5)
 out = [f"CASE {case} | Linda up {bool(up)} | window {win} called '{sh('xdotool', 'getwindowname', win) if win else ''}' class {sh('xprop', '-id', win, 'WM_CLASS', '_NET_WM_PID') if win else ''!r}", "  opens: " + heard(mark)]
 for k in keys: mark = size(); sh("xdotool", "key", k); time.sleep(1.8); out.append(f"  {k}: " + heard(mark))
