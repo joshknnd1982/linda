@@ -554,7 +554,7 @@ def test_labelOfAScrolledControlIsNotReadAsTheTextOfItsDialog(desktop: DesktopSe
 	nvda = start(desktop, SESSION_CONFIG, env={"LINDA_TEST_HOOKS_DIR": str(tmp_path / "hooks")})
 	desktop.expect(*AT_START, since=0, timeout=STARTUP_BOUND)
 	# Nothing after the word dialog, so neither label is the dialog's text.
-	step(desktop, "Insert+shift+f12", "Labeled controls dialog", "Notes: edit multi line…")
+	step(desktop, "Insert+shift+F12", "Labeled controls dialog", "Notes: edit multi line…")
 	step(desktop, "Tab", "Kinds: list…")
 	step(desktop, "Escape", *AT_START)
 	desktop.close()
